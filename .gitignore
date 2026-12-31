@@ -1,0 +1,5 @@
+datos/local/
+renders/
+node_modules/
+__pycache__/
+*.log

@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Edificio Urucú: elige tu departamento</title><meta name="description" content="Gira el edificio, elige piso y departamento, mira el plano y consulta por WhatsApp."><meta name="theme-color" content="#4b4350">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23a4341a' d='M3 1h10v14H3z'/%3E%3Cpath fill='%23fff' d='M5 3h2v3H5zM9 3h2v3H9zM5 8h2v3H5zM9 8h2v3H9z'/%3E%3C/svg%3E"><link rel="stylesheet" href="estilo.css"></head><body>
+<div class="escena" id="escena">
+ <canvas id="edificio" tabindex="0" role="img" aria-label="Edificio en 3D. Con las flechas izquierda y derecha gira; para elegir un departamento usa el tablero."></canvas>
+ <canvas id="pano" class="no" role="img" aria-label="Interior en 360 grados. Con las flechas miras alrededor."></canvas>
+ <div class="arriba"><span class="aviso" id="aviso">Proyecto ficticio. Imágenes referenciales.</span><button class="boton" id="salir" hidden>Volver al edificio</button></div>
+ <div class="barra" id="barra"><div class="grupo" role="group" aria-label="Girar"><button class="chico" id="izq" aria-label="Girar a la izquierda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button class="chico" id="der" aria-label="Girar a la derecha"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div>
+  <div class="leyenda" aria-hidden="true"><span class="disponible"><i class="marca"></i>Disponible</span><span class="reservado"><i class="marca"></i>Reservado</span><span class="vendido"><i class="marca"></i>Vendido</span></div>
+  <div class="grupo" role="group" aria-label="Hora"><button class="chico" data-hora="dia" aria-pressed="false">Día</button><button class="chico" data-hora="tarde" aria-pressed="true">Atardecer</button></div></div>
+ <div id="flechas"></div>
+ <div id="guia" hidden><div id="mapa"></div><div class="pieGuia"><span id="donde" role="status"></span><button class="chico" id="verMapa" aria-expanded="true" aria-controls="mapa">Ocultar plano</button></div></div>
+ <div id="globo"></div><div id="carga" role="status">Cargando el edificio</div>
+</div>
+<main class="lado">
+ <div id="lista"><h1 id="nombre"></h1><p class="intro" id="intro"></p>
+  <h2>Elige tu departamento</h2><div class="filtros" id="filtros"></div>
+  <div class="tablero" id="tablero"></div><p class="nota" id="cuenta" aria-live="polite"></p>
+  <div class="pie"><p class="nota">Precios en bolivianos. El equivalente en dólares usa el cambio de <span id="cambio"></span> y es solo una referencia.</p><p class="nota">Esta es una demostración: el edificio, los precios y la disponibilidad son inventados.</p></div></div>
+ <div id="ficha" hidden></div>
+</main>
+<script type="module" src="app.js"></script></body></html>

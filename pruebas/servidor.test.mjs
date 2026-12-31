@@ -1,0 +1,19 @@
+// node --test pruebas/   Usa una base temporal: no toca los datos de la demo.
+import { test, before, after } from 'node:test'; import assert from 'node:assert/strict'; import { mkdtempSync, rmSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
+import { randomBytes } from 'node:crypto';
+const dir = mkdtempSync(join(tmpdir(), 'predio-')), clave = randomBytes(8).toString('hex'); process.env.DATOS_DIR = dir; process.env.PANEL_CLAVE = clave;
+const { servidor } = await import('../servidor/index.mjs'); let U, C = '';
+before(() => new Promise(r => servidor.listen(0, '127.0.0.1', () => { U = `http://127.0.0.1:${servidor.address().port}`; r(); })));
+after(() => { servidor.closeAllConnections(); servidor.close(); try { rmSync(dir, { recursive: true, force: true }); } catch {} });
+const post = (p, d, h = {}) => fetch(U + p, { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: C, ...h }, body: JSON.stringify(d) });
+const datos = async () => (await fetch(U + '/api/datos')).json();
+test('entrega 40 unidades con precio y estado', async () => { const d = await datos(); assert.equal(d.unidades.length, 40); assert.ok(d.unidades.every(u => u.precio > 0)); assert.equal(d.ajustes.cambio, 11.8); });
+test('sin clave no se puede ver ni cambiar el panel', async () => { assert.equal((await fetch(U + '/api/panel')).status, 401); assert.equal((await post('/api/panel/unidades', { unidades: [{ codigo: '1A', precio: 1000 }] })).status, 401); });
+test('clave mala se rechaza y la buena abre', async () => { assert.equal((await post('/api/entrar', { clave: 'x' })).status, 401); const r = await post('/api/entrar', { clave }); assert.equal(r.status, 200); assert.match(r.headers.get('set-cookie'), /HttpOnly; SameSite=Strict/); C = r.headers.get('set-cookie').split(';')[0]; });
+test('un cambio del panel se ve en la página', async () => { const r = await post('/api/panel/unidades', { unidades: [{ codigo: '7B', precio: 999000, estado: 'reservado' }] }); assert.equal((await r.json()).cambiadas, 1); const u = (await datos()).unidades.find(u => u.codigo === '7B'); assert.equal(u.precio, 999000); assert.equal(u.estado, 'reservado'); });
+test('si una fila está mal no se guarda ninguna', async () => { const r = await post('/api/panel/unidades', { unidades: [{ codigo: '1A', precio: 555000 }, { codigo: '2A', precio: -5 }] }); assert.equal(r.status, 400); assert.notEqual((await datos()).unidades.find(u => u.codigo === '1A').precio, 555000); });
+test('rechaza estados, unidades y ajustes inválidos', async () => { for (const u of [{ codigo: '1A', estado: 'regalado' }, { codigo: '99Z', precio: 5000 }, { codigo: '1A', precio: 'abc' }]) assert.equal((await post('/api/panel/unidades', { unidades: [u] })).status, 400); assert.equal((await post('/api/panel/ajustes', { cambio: '-3' })).status, 400); assert.equal((await post('/api/panel/ajustes', { whatsapp: 'hola' })).status, 400); });
+test('otro sitio no puede mandar cambios', async () => assert.equal((await post('/api/panel/ajustes', { cambio: '12' }, { Origin: 'https://otro.example' })).status, 403));
+test('cuenta visitas y contactos por unidad', async () => { for (const tipo of ['vista', 'vista', 'whatsapp']) await post('/api/evento', { codigo: '3A', tipo }); const e = (await (await fetch(U + '/api/panel', { headers: { Cookie: C } })).json()).eventos; assert.equal(e.find(x => x.codigo === '3A' && x.tipo === 'vista').n, 2); assert.equal((await post('/api/evento', { codigo: 'ZZ', tipo: 'vista' })).status, 400); });
+test('no deja leer archivos fuera de la web', async () => { for (const p of ['/..%2fdatos%2fproyecto.json', '/..%5cservidor%5cindex.mjs', '/%2e%2e/datos/proyecto.json']) assert.equal((await fetch(U + p)).status, 404); });
+test('cinco claves malas bloquean un minuto', async () => { for (let i = 0; i < 5; i++) await post('/api/entrar', { clave: 'mala' }); assert.equal((await post('/api/entrar', { clave })).status, 429); });

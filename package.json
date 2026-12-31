@@ -1,0 +1,1 @@
+{ "name": "predio", "version": "0.1.0", "private": true, "type": "module", "description": "Demo de edificio interactivo de preventa", "engines": { "node": ">=24" }, "scripts": { "start": "node servidor/index.mjs", "test": "python pruebas/plano.py && node --test pruebas/servidor.test.mjs" } }
